@@ -1,28 +1,19 @@
 <!-- 「ご利用者さまの声」… 利用者アンケートの結果を棒グラフで見せるセクション。
-     データは $lib/surveyVoice の単一定義。PC（広い画面）は featured の3項目だけ、
-     スマホ（狭い画面）は全項目をグループ見出し付きで出す。切り替えは CSS のメディアクエリで行い、
-     静的書き出し（prerender）でも初期表示から正しい方が出るようにしている。
-     デザイン（Figma 指定）：見出し 28px／ピル「利用者アンケート（回答数41件）」／白背景・モノトーン
-       文字 黒・濃グレー、バー 濃グレー、トラックとピル 薄グレー（ピンクは使わない）
-       棒グラフは画像ではなくコードで描画：ラベル左・％右、その下にトラック＋％幅のバー -->
+     データは $lib/surveyVoice の単一定義（2項目＋注釈）。
+     デザイン（Figma 赤枠・2026-12 差し替え DSP-20261214-WE01）：スマホ版アートボードのみ。
+       PC 専用デザインは無いため、PC／スマホで出し分けず同じ内容を LP カラム幅（max 480px）で表示する。
+       白背景・中央揃え・縦積み／見出し 28px（明朝）／小見出し 18px／ラベル 16px／数値 24px／注釈 14px
+       棒グラフは画像ではなくコードで描画：ラベル左・％右、その下に全幅トラック（薄グレー）＋％幅のバー（濃チャコール） -->
 <script lang="ts">
-	import {
-		SURVEY_GROUPS,
-		SURVEY_RESPONSES,
-		featuredItems,
-		type SurveyItem
-	} from '$lib/surveyVoice';
-
-	const pcItems: SurveyItem[] = featuredItems(SURVEY_GROUPS);
+	import { SURVEY_ITEMS, SURVEY_NOTE, SURVEY_RESPONSES } from '$lib/surveyVoice';
 </script>
 
 <section id="voice" class="voice" data-ga-section="voice" aria-labelledby="voice-heading">
 	<h2 id="voice-heading" class="voice-heading">ご利用者さまの声</h2>
-	<p class="voice-pill">利用者アンケート（回答数{SURVEY_RESPONSES}件）</p>
+	<p class="voice-sub">利用者アンケート（回答数{SURVEY_RESPONSES}件）</p>
 
-	<!-- PC 表示：主要3項目 -->
-	<ul class="voice-bars voice-pc" data-testid="survey-voice-pc">
-		{#each pcItems as item (item.label)}
+	<ul class="voice-bars" data-testid="survey-voice">
+		{#each SURVEY_ITEMS as item (item.label)}
 			<li class="voice-bar">
 				<div class="voice-bar__row">
 					<span class="voice-bar__label">{item.label}</span>
@@ -35,41 +26,14 @@
 		{/each}
 	</ul>
 
-	<!-- スマホ表示：4グループ×2項目 -->
-	<div class="voice-sp" data-testid="survey-voice-sp">
-		{#each SURVEY_GROUPS as group (group.title)}
-			<div class="voice-group">
-				<h3 class="voice-group__title">{group.title}</h3>
-				<ul class="voice-bars">
-					{#each group.items as item (item.label)}
-						<li class="voice-bar">
-							<div class="voice-bar__row">
-								<span class="voice-bar__label">{item.label}</span>
-								<span class="voice-bar__percent">{item.percent}%</span>
-							</div>
-							<div class="voice-bar__track" aria-hidden="true">
-								<div class="voice-bar__fill" style="width: {item.percent}%"></div>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/each}
-	</div>
-
-	<p class="voice-note">
-		<!-- 分類の注釈はグループ表示（スマホ）のときだけ出す -->
-		※複数回答のため合計は100%になりません。<span class="voice-sp-inline"
-			>{' '}分類は掲載用に整理したものです。</span
-		>
-	</p>
+	<p class="voice-note">{SURVEY_NOTE}</p>
 </section>
 
 <style>
 	.voice {
 		--ink: #000;
 		--ink-sub: #4d4d4d;
-		--bar: #4d4d4d;
+		--bar: #3a3a3a;
 		--track: #e6e6e6;
 		padding: 56px 24px 64px;
 		background-color: #fff;
@@ -85,27 +49,22 @@
 		letter-spacing: 0.02em;
 	}
 
-	.voice-pill {
-		display: inline-block;
-		margin-top: 16px;
-		padding: 6px 16px;
-		border-radius: 9999px;
-		background-color: var(--track);
-		color: var(--ink-sub);
-		font-size: min(14px, 3.6vw);
-		line-height: 1.4;
+	.voice-sub {
+		margin-top: 12px;
+		font-size: min(18px, 4.6vw);
+		line-height: 1.5;
 		letter-spacing: 0.02em;
 	}
 
 	.voice-bars {
-		margin: 0;
+		margin: 32px 0 0;
 		padding: 0;
 		list-style: none;
 		text-align: left;
 	}
 
 	.voice-bar + .voice-bar {
-		margin-top: 18px;
+		margin-top: 24px;
 	}
 
 	.voice-bar__row {
@@ -123,15 +82,15 @@
 
 	.voice-bar__percent {
 		flex: none;
-		font-size: min(18px, 4.6vw);
+		font-size: min(24px, 6.1vw);
 		line-height: 1.3;
 		letter-spacing: 0.02em;
 		font-variant-numeric: tabular-nums;
 	}
 
 	.voice-bar__track {
-		margin-top: 6px;
-		height: 10px;
+		margin-top: 8px;
+		height: 12px;
 		border-radius: 9999px;
 		background-color: var(--track);
 		overflow: hidden;
@@ -143,56 +102,12 @@
 		background-color: var(--bar);
 	}
 
-	/* ===== スマホ表示（グループ見出し付き・グループ間に細い横線） ===== */
-	.voice-sp {
-		margin-top: 28px;
-	}
-
-	.voice-group {
-		padding: 20px 0;
-	}
-
-	.voice-group + .voice-group {
-		border-top: 1px solid var(--track);
-	}
-
-	.voice-group__title {
-		margin-bottom: 12px;
-		color: var(--ink-sub);
-		font-size: min(15px, 3.9vw);
-		font-weight: 400;
-		line-height: 1.5;
-		letter-spacing: 0.06em;
-		text-align: left;
-	}
-
 	.voice-note {
-		margin-top: 16px;
+		margin-top: 10px;
 		color: var(--ink-sub);
-		font-size: min(12px, 3.1vw);
-		line-height: 1.7;
+		font-size: min(14px, 3.6vw);
+		line-height: 1.6;
 		letter-spacing: 0.02em;
 		text-align: left;
-	}
-
-	/* ===== PC 表示（広い画面）は主要3項目だけ ===== */
-	.voice-pc {
-		display: none;
-		margin-top: 32px;
-	}
-
-	@media (min-width: 768px) {
-		.voice-pc {
-			display: block;
-		}
-
-		.voice-sp,
-		.voice-sp-inline {
-			display: none;
-		}
-
-		.voice-note {
-			margin-top: 24px;
-		}
 	}
 </style>

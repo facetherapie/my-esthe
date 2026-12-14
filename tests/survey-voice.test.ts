@@ -1,12 +1,10 @@
 import { expect, test, type Locator } from '@playwright/test';
 
-// /lp の「ご利用者さまの声」：PC は主要3項目、スマホは4グループ×2項目を出す。
+// /lp の「ご利用者さまの声」：PC／スマホとも同じ2項目＋注釈を出す（出し分けなし）。
 
-// 注釈は innerText（表示中の文字だけ）で比べる。PC では分類の注釈を display:none で隠している。
-const NOTE = '※複数回答のため合計は100%になりません。';
-const CLASSIFY_NOTE = '分類は掲載用に整理したものです。';
+const NOTE = '※推奨評価（5段階）で4以上と回答した方の割合';
 
-/** 表示中のバーを [ラベル, ％表記, バー幅の割合(%)] で読み出す */
+/** 表示中のバーを [ラベル, ％表記, バー幅の割合(%・小数第1位)] で読み出す */
 const readBars = (list: Locator) =>
 	list.locator('.voice-bar').evaluateAll((bars) =>
 		bars.map((bar) => {
@@ -15,75 +13,41 @@ const readBars = (list: Locator) =>
 			return [
 				bar.querySelector('.voice-bar__label')?.textContent?.trim(),
 				bar.querySelector('.voice-bar__percent')?.textContent?.trim(),
-				Math.round((fill.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100)
+				Math.round(
+					(fill.getBoundingClientRect().width / track.getBoundingClientRect().width) * 1000
+				) / 10
 			];
 		})
 	);
 
-test.describe('PC（広い画面）', () => {
-	test.use({ viewport: { width: 1280, height: 900 } });
+for (const [name, viewport] of [
+	['PC（広い画面）', { width: 1280, height: 900 }],
+	['スマホ（狭い画面）', { width: 393, height: 852 }]
+] as const) {
+	test.describe(name, () => {
+		test.use({ viewport });
 
-	test('主要3項目と注釈だけを出す', async ({ page }) => {
-		await page.goto('/lp');
-		const section = page.locator('#voice');
-		await section.scrollIntoViewIfNeeded();
+		test('2項目と注釈を出す', async ({ page }) => {
+			await page.goto('/lp');
+			const section = page.locator('#voice');
+			await section.scrollIntoViewIfNeeded();
 
-		await expect(
-			section.getByRole('heading', { level: 2, name: 'ご利用者さまの声' })
-		).toBeVisible();
-		await expect(section.getByText('利用者アンケート（回答数41件）')).toBeVisible();
+			await expect(
+				section.getByRole('heading', { level: 2, name: 'ご利用者さまの声' })
+			).toBeVisible();
+			await expect(section.getByText('利用者アンケート（回答数41件）')).toBeVisible();
 
-		const pc = page.getByTestId('survey-voice-pc');
-		await expect(pc).toBeVisible();
-		await expect(page.getByTestId('survey-voice-sp')).toBeHidden();
-		expect(await readBars(pc)).toEqual([
-			['リラックスした', '63%', 63],
-			['目が開きやすくなった', '44%', 44],
-			['肌にハリが出た', '39%', 39]
-		]);
+			const bars = page.getByTestId('survey-voice');
+			await expect(bars).toBeVisible();
+			expect(await readBars(bars)).toEqual([
+				['継続して使用したい', '87.8%', 87.8],
+				['他の方にもおすすめしたい', '92.7%', 92.7]
+			]);
 
-		await expect(section.locator('.voice-note')).toHaveText(NOTE, { useInnerText: true });
-	});
-});
-
-test.describe('スマホ（狭い画面）', () => {
-	test.use({ viewport: { width: 393, height: 852 } });
-
-	test('4グループ×2項目と、分類の注釈を出す', async ({ page }) => {
-		await page.goto('/lp');
-		const section = page.locator('#voice');
-		await section.scrollIntoViewIfNeeded();
-
-		await expect(
-			section.getByRole('heading', { level: 2, name: 'ご利用者さまの声' })
-		).toBeVisible();
-		await expect(section.getByText('利用者アンケート（回答数41件）')).toBeVisible();
-
-		const sp = page.getByTestId('survey-voice-sp');
-		await expect(sp).toBeVisible();
-		await expect(page.getByTestId('survey-voice-pc')).toBeHidden();
-		await expect(sp.getByRole('heading', { level: 3 })).toHaveText([
-			'心の安らぎ',
-			'身体のケア',
-			'睡眠・休息',
-			'美容'
-		]);
-		expect(await readBars(sp)).toEqual([
-			['リラックスした', '63%', 63],
-			['気持ちが落ち着いた', '34%', 34],
-			['疲労感が軽減したように感じた', '44%', 44],
-			['身体の動きが楽に感じた', '29%', 29],
-			['よく眠れた', '37%', 37],
-			['眠くなった', '37%', 37],
-			['目が開きやすくなった', '44%', 44],
-			['肌にハリが出た', '39%', 39]
-		]);
-
-		await expect(section.locator('.voice-note')).toHaveText(`${NOTE} ${CLASSIFY_NOTE}`, {
-			useInnerText: true
+			await expect(section.locator('.voice-note')).toHaveText(NOTE);
 		});
 	});
-});
+}
 
 test('「手技を振動に」と「選べる2つのプラン」のあいだに置く', async ({ page }) => {
 	await page.goto('/lp');
